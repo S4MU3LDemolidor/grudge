@@ -32,11 +32,13 @@ Every phase also has its own weather, drawn with [pixelfx](https://github.com/pa
 | Move    | Arrows / WASD       | D-pad, stick |
 | Jump    | Space / Up / W / Z  | A            |
 | Restart | R                   | X / Y        |
-| Menu    | Esc                 | B / Select   |
-| Sound   | M                   |              |
+| Pause / back | Esc            | B / Select   |
+| Mute    | M                   |              |
 | Full screen | F (or OPTIONS)  |              |
 
 The game scales up to fill the whole window. Press F for full screen, where your browser allows it.
+
+Esc in a level pauses it: **RESUME**, **RESTART** (counts as a death, like R), **OPTIONS** or **LEAVE LEVEL**. Switching to another window pauses it too. Music and sound effects each have their own volume under **OPTIONS**.
 
 ## Languages
 
@@ -48,7 +50,7 @@ The level editor is taking a break and will come back in a later version. Until 
 
 Once you've beaten the game (seen the ending), the home screen gets a **SPEEDRUN** button. A speedrun is a game of its own: it starts a fresh run at level 1-1 with a clock in the top corner that runs the whole way to the ending, title cards and replays included. Your own game is set aside meanwhile, untouched.
 
-Press Esc (or the back arrow) twice in a level to leave the run; the first press only asks. Leaving, finishing, or reloading the page brings your own game back exactly where you left it. Your best time shows on the home screen.
+To leave the run, pause (Esc or the back arrow) and pick **LEAVE RUN** twice; the first press only asks. The clock keeps running while you're paused. Leaving, finishing, or reloading the page brings your own game back exactly where you left it. Your best time shows on the home screen.
 
 ## On phones
 
@@ -59,6 +61,30 @@ For a full-screen, app-like version, use **Add to Home Screen** from the browser
 ## Run it locally
 
 Open `index.html` in a browser. There's nothing to install or build.
+
+## Desktop app (macOS and Windows)
+
+The same game in a window of its own: it starts full screen (F or OPTIONS switches), keeps its save in a file, and has a **QUIT** button. The save lives in `~/Library/Application Support/Grudge` on a Mac and `%APPDATA%\Grudge` on Windows, as `save.json` with the previous one kept as `save.bak`.
+
+To run it from the source (needs [Node.js](https://nodejs.org) 22 or newer):
+
+```bash
+npm install
+npm start
+```
+
+To build it: `npm run dist:mac` makes a universal (Apple silicon and Intel) `.dmg` and `.zip` in `dist/`, and `npm run dist:win` makes a Windows installer and `.zip` (best run on Windows). `npm test` runs the save file and menu tests, and `npm run icon` redraws the app icons from the hero sprite.
+
+**Releases.** Bump `version` in `package.json`, then push a tag of the same version:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub Actions (`.github/workflows/desktop.yml`) tests the game, builds it on a Mac and on Windows, and makes a draft release with the files attached for you to check and publish. You can also run the workflow by hand from the Actions tab; its builds are kept with the run.
+
+The builds aren't signed yet. On a Mac, open the app the first time with right-click > **Open**; on Windows, SmartScreen asks once (**More info > Run anyway**). Signing switches on by itself once the certificates are added as repository secrets; the workflow file lists which.
 
 ## For level makers and tinkerers
 

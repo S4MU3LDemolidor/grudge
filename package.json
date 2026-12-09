@@ -1,0 +1,90 @@
+{
+  "name": "grudge",
+  "productName": "Grudge",
+  "version": "0.1.0",
+  "description": "Grudge: Half a Scarf. A tiny troll platformer about finding your little brother.",
+  "author": "S4MU3LDemolidor",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"tools/tests/*.test.mjs\"",
+    "icon": "node tools/icon.mjs",
+    "dist:mac": "node tools/dist.mjs mac",
+    "dist:win": "node tools/dist.mjs win"
+  },
+  "build": {
+    "appId": "io.github.s4mu3ldemolidor.grudge",
+    "productName": "Grudge",
+    "copyright": "Copyright © 2026 S4MU3LDemolidor",
+    "artifactName": "Grudge-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "desktop"
+    },
+    "files": [
+      "index.html",
+      "icon-192.png",
+      "icon-512.png",
+      "manifest.webmanifest",
+      "desktop/main.js",
+      "desktop/preload.js",
+      "desktop/savefile.js",
+      "desktop/icon.png",
+      "desktop/icon-mac.png",
+      "third_party/pixelfx/LICENSE",
+      "third_party/pixelfx/NOTICE.md",
+      "package.json"
+    ],
+    "mac": {
+      "icon": "desktop/icon-mac.png",
+      "category": "public.app-category.games",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Grudge ${version}"
+    },
+    "win": {
+      "icon": "desktop/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Grudge"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0"
+  }
+}

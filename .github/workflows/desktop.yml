@@ -1,0 +1,121 @@
+# The desktop app for macOS and Windows.
+#
+# Runs on a version tag (git tag v0.1.0 && git push origin v0.1.0) or by hand from the Actions tab.
+# Each run tests the game, builds the app on a Mac and on Windows, and keeps the files as the run's artifacts.
+# A tag also makes a DRAFT GitHub Release with the files attached: check it, then publish it yourself.
+#
+# Signing is off until certificates are added as repository secrets (Settings > Secrets and variables > Actions):
+#   macOS    MAC_CERT_P12 (a "Developer ID Application" .p12, base64), MAC_CERT_PASSWORD,
+#            and for notarization APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#   Windows  WIN_CERT_PFX (a code signing .pfx, base64), WIN_CERT_PASSWORD
+# Without them the Mac app is ad-hoc signed (players open it once with right-click > Open)
+# and the Windows installer is unsigned (SmartScreen shows "More info > Run anyway").
+name: Desktop app
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+          - name: Windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    env:
+      HAS_MAC_CERT: ${{ secrets.MAC_CERT_P12 != '' }}
+      HAS_WIN_CERT: ${{ secrets.WIN_CERT_PFX != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: The tag matches the version in package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          want="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$want" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json ($want). Bump the version, then tag."
+            exit 1
+          fi
+
+      - name: Build for macOS (ad-hoc signed)
+        if: runner.os == 'macOS' && env.HAS_MAC_CERT != 'true'
+        run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Build for macOS (signed and notarized)
+        if: runner.os == 'macOS' && env.HAS_MAC_CERT == 'true'
+        run: node tools/dist.mjs mac --signed
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERT_P12 }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+      - name: Build for Windows (unsigned)
+        if: runner.os == 'Windows' && env.HAS_WIN_CERT != 'true'
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Build for Windows (signed)
+        if: runner.os == 'Windows' && env.HAS_WIN_CERT == 'true'
+        run: npm run dist:win
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CERT_PFX }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CERT_PASSWORD }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grudge-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.zip
+
+  release:
+    name: Draft release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Make the draft release, or add the files to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l files
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" files/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" files/* --draft --generate-notes --title "Grudge: Half a Scarf $GITHUB_REF_NAME"
+          fi

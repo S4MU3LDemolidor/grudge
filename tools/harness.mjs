@@ -27,12 +27,13 @@ function context() {
     getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) });
 }
 
-/** Load the game. opts.fx: also run the pixelfx bundle. opts.canvas: draw for real, into a SoftCanvas (G.canvas). */
-export function loadGame({ fx = false, canvas = false } = {}) {
+/** Load the game. opts.fx: also run the pixelfx bundle. opts.canvas: draw for real, into a SoftCanvas (G.canvas).
+ *  opts.globals: extra names on the page's window (a fake desktop bridge, say). opts.storage: localStorage to start with. */
+export function loadGame({ fx = false, canvas = false, globals = {}, storage = {} } = {}) {
   const html = readFileSync(join(ROOT, "index.html"), "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   const game = scripts[scripts.length - 1], bundles = scripts.slice(0, -1);
-  const store = {};
+  const store = { ...storage };
   const sandbox = {
     console, Math, JSON, Date, Set, Map, Array, Object, Number, String, Uint8Array, Uint32Array, Float32Array, Uint8ClampedArray, Promise, Proxy, Symbol, Error,
     matchMedia: () => ({ matches: false }),
@@ -52,6 +53,7 @@ export function loadGame({ fx = false, canvas = false } = {}) {
     documentElement: element(), body: element(), fullscreenEnabled: false, hidden: false,
   });
   sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
+  Object.assign(sandbox, globals);
   const ctx = vm.createContext(sandbox);
   if (fx) for (const b of bundles) vm.runInContext(b, ctx, { filename: "pixelfx-bundle.js" });
   // Expose the game's own top-level bindings, and a way to save and restore a whole attempt
